@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>Flappy Heli</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0b1220;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overscroll-behavior: none;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .flappy-heli-root {
+      --sand: #f5f1ea;
+      --paper: #ffffff;
+      --ink: #0b1220;
+      --ink-600: #38425a;
+      --orange: #f04e23;
+      --orange-700: #c13a14;
+      --orange-100: #ffe3d8;
+      --horizon: #e6ecf2;
+      --sky-top: #bcd7e8;
+      --sky-bot: #f5d9b8;
+
+      color: var(--ink);
+      font-family: 'Akkurat', 'Akkurat LL', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .flappy-heli-root .game-panel {
+      width: 100%;
+      max-width: 560px;
+      background: var(--paper);
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(11, 18, 32, 0.06), 0 8px 24px rgba(11, 18, 32, 0.06);
+      overflow: hidden;
+    }
+    .flappy-heli-root .game-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .flappy-heli-root .game-head .title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-600);
+    }
+    .flappy-heli-root .game-head .scores {
+      font-size: 12px;
+      color: var(--ink-600);
+      display: flex;
+      gap: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    .flappy-heli-root .game-head .scores b {
+      color: var(--ink);
+      margin-left: 4px;
+      font-weight: 700;
+    }
+    .flappy-heli-root .canvas-wrap {
+      position: relative;
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bot) 100%);
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      aspect-ratio: 2 / 3;
+      width: 100%;
+      overflow: hidden;
+    }
+    .flappy-heli-root canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .flappy-heli-root .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .flappy-heli-root .overlay-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-radius: 10px;
+      padding: 22px 26px;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(11, 18, 32, 0.18);
+      pointer-events: auto;
+      max-width: 320px;
+    }
+    .flappy-heli-root .overlay-card .heading {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .flappy-heli-root .overlay-card .sub {
+      font-size: 14px;
+      color: var(--ink-600);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+    .flappy-heli-root .overlay-card .keys {
+      font-size: 12px;
+      color: var(--ink-600);
+      margin-top: 14px;
+      letter-spacing: 0.02em;
+    }
+    @media (hover: none) and (pointer: coarse) {
+      .flappy-heli-root .overlay-card .keys { display: none; }
+    }
+    .flappy-heli-root .overlay-card .keys kbd {
+      background: var(--horizon);
+      border: 1px solid #d7dee6;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-family: 'Akkurat Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: var(--ink);
+    }
+    .flappy-heli-root .overlay-card .big-score {
+      font-size: 44px;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      margin: 4px 0 2px;
+    }
+    .flappy-heli-root .overlay-card .label {
+      font-size: 10px;
+      color: var(--ink-600);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .flappy-heli-root .overlay-card .btn {
+      appearance: none;
+      border: 0;
+      background: var(--orange);
+      color: var(--paper);
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.01em;
+      padding: 14px 22px;
+      min-height: 44px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 120ms ease-out, transform 60ms ease-out;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .flappy-heli-root .overlay-card .btn:hover { background: var(--orange-700); }
+    .flappy-heli-root .overlay-card .btn:active { transform: translateY(1px); }
+
+    .flappy-heli-root .game-foot {
+      padding: 10px 16px;
+      font-size: 11px;
+      color: var(--ink-600);
+      text-align: center;
+      border-top: 1px solid #e5e7eb;
+      background: var(--sand);
+    }
+
+    .flappy-heli-root .canvas-wrap.is-wasted .overlay {
+      background: rgba(0, 0, 0, 0.55);
+    }
+    .flappy-heli-root .canvas-wrap.is-wasted .overlay-card {
+      background: rgba(18, 18, 18, 0.92);
+      color: #e8e6e3;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+    .flappy-heli-root .canvas-wrap.is-wasted .overlay-card .label,
+    .flappy-heli-root .canvas-wrap.is-wasted .overlay-card .sub,
+    .flappy-heli-root .canvas-wrap.is-wasted .overlay-card .keys {
+      color: rgba(232, 230, 227, 0.62);
+    }
+    .flappy-heli-root .canvas-wrap.is-wasted .overlay-card .big-score { color: #f4f1ec; }
+    .flappy-heli-root .canvas-wrap.is-wasted .overlay-card .btn {
+      background: #c13a14;
+      color: #fff;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 14px rgba(193, 58, 20, 0.45);
+    }
+    .flappy-heli-root .canvas-wrap.is-wasted .overlay-card kbd {
+      background: rgba(255, 255, 255, 0.08);
+      color: rgba(232, 230, 227, 0.78);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+    .flappy-heli-root .canvas-wrap.is-wasted canvas {
+      filter: grayscale(1) contrast(1.05) brightness(0.85);
+      transition: filter 1.6s ease-out;
+    }
+
+    .flappy-heli-root .wasted-banner {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 8;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.55) 100%);
+      opacity: 0;
+      transition: opacity 1.4s ease-out;
+    }
+    .flappy-heli-root .canvas-wrap.is-wasted .wasted-banner {
+      display: flex;
+      opacity: 1;
+    }
+    .flappy-heli-root .canvas-wrap.is-wasted.card-shown .wasted-banner {
+      opacity: 0;
+    }
+    .flappy-heli-root .wasted-banner .word {
+      font-family: 'Akkurat', system-ui, sans-serif;
+      font-weight: 800;
+      color: #c13a14;
+      text-align: center;
+      text-shadow: 0 0 1px rgba(0, 0, 0, 0.6), 0 2px 0 #6e1f0b, 0 4px 14px rgba(193, 58, 20, 0.55);
+      transform: scale(0.85);
+      animation: wastedPulse 1.6s ease-out;
+      line-height: 1.05;
+    }
+    .flappy-heli-root .wasted-banner .word.size-large {
+      font-size: 44px;
+      letter-spacing: 0.16em;
+    }
+    .flappy-heli-root .wasted-banner .word.size-medium {
+      font-size: 30px;
+      letter-spacing: 0.1em;
+    }
+    .flappy-heli-root .wasted-banner .word.size-small {
+      font-size: 24px;
+      letter-spacing: 0.06em;
+    }
+    @keyframes wastedPulse {
+      0%   { transform: scale(0.4); opacity: 0; letter-spacing: 0.6em; }
+      35%  { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="flappy-heli-root">
+    <div id="panel" class="game-panel is-open" role="dialog" aria-label="Flappy Heli">
+      <div class="game-head">
+        <span class="title">Flappy Heli</span>
+        <div class="scores">
+          <span>Score<b id="hudScore">0</b></span>
+          <span>Best<b id="hudBest">0</b></span>
+        </div>
+      </div>
+      <div id="canvasWrap" class="canvas-wrap">
+        <canvas id="game" width="320" height="480"></canvas>
+        <div class="wasted-banner">
+          <div id="wastedWord" class="word size-large">INTERCEPTED</div>
+        </div>
+        <div id="overlay" class="overlay">
+          <div id="overlayCard" class="overlay-card">
+            <div class="heading">Flappy Heli</div>
+            <div class="sub">Tap or press space to lift. Thread the calm air between the dunes and the clouds.</div>
+            <button class="btn" data-fh-start>Start flying</button>
+            <div class="keys"><kbd>Space</kbd> / <kbd>↑</kbd> / tap to lift · <kbd>P</kbd> to pause</div>
+          </div>
+        </div>
+      </div>
+      <div class="game-foot">A break game. For fun.</div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    const panelEl = document.getElementById('panel');
+    const canvasEl = document.getElementById('game');
+    const canvasWrapEl = document.getElementById('canvasWrap');
+    const overlayEl = document.getElementById('overlay');
+    const overlayCardEl = document.getElementById('overlayCard');
+    const wastedWordEl = document.getElementById('wastedWord');
+    const hudScoreEl = document.getElementById('hudScore');
+    const hudBestEl = document.getElementById('hudBest');
+
+    const BEST_KEY = 'flappyHeliBest';
+    let hudBest = 0;
+    try {
+      const v = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+      if (Number.isFinite(v) && v > 0) hudBest = v;
+    } catch (_) {}
+    hudBestEl.textContent = String(hudBest);
+
+    function setHudScore(n) { hudScoreEl.textContent = String(n); }
+    function maybeSaveBest(finalScore) {
+      if (finalScore > hudBest) {
+        hudBest = finalScore;
+        hudBestEl.textContent = String(hudBest);
+        try { localStorage.setItem(BEST_KEY, String(hudBest)); } catch (_) {}
+      }
+    }
+
+    const ctx = canvasEl.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    const W = canvasEl.width;   // 320
+    const H = canvasEl.height;  // 480
+    const GROUND_H = 56;
+
+    const GRAVITY = 0.22;
+    const LIFT = -5.0;
+    const MAX_FALL = 6;
+    const PIPE_SPEED = 1.6;
+    const HELI_X = 90;
+
+    // Heli sprite
+    const heliCanvas = document.createElement('canvas');
+    heliCanvas.width = 28;
+    heliCanvas.height = 16;
+    const hctx = heliCanvas.getContext('2d');
+
+    function drawHeliSprite(rotorPhase) {
+      hctx.clearRect(0, 0, 28, 16);
+      hctx.fillStyle = '#0B1220';
+      hctx.fillRect(6, 8, 18, 5);
+      hctx.fillRect(2, 9, 6, 2);
+      hctx.fillRect(2, 8, 1, 4);
+      hctx.fillStyle = '#F04E23';
+      hctx.fillRect(11, 6, 10, 3);
+      hctx.fillStyle = '#BCD7E8';
+      hctx.fillRect(12, 7, 3, 1);
+      hctx.fillStyle = '#0B1220';
+      hctx.fillRect(13, 14, 10, 1);
+      hctx.fillRect(13, 13, 1, 1);
+      hctx.fillRect(22, 13, 1, 1);
+      hctx.fillStyle = 'rgba(11,18,32,0.55)';
+      if (rotorPhase < 0.5) hctx.fillRect(2, 4, 26, 1);
+      else hctx.fillRect(4, 4, 22, 1);
+      hctx.fillStyle = '#0B1220';
+      hctx.fillRect(15, 5, 2, 2);
+      hctx.fillStyle = 'rgba(11,18,32,0.7)';
+      if (rotorPhase < 0.5) hctx.fillRect(2, 7, 1, 5);
+      else hctx.fillRect(1, 9, 3, 1);
+    }
+
+    const STATE = { READY: 'ready', PLAYING: 'playing', PAUSED: 'paused', DEAD: 'dead' };
+    let state = STATE.READY;
+
+    let heli = { x: HELI_X, y: H / 2 - 30, vy: 0, rotorPhase: 0 };
+    let worldX = 0;
+    let lastScoreX = 0;
+    const SCORE_STRIDE = 90;
+    let birds = [];
+    let thermals = [];
+    let zones = [];
+    let nextZoneAt = 600;
+    let toasts = [];
+    let interceptor = null;
+    let intercepted = false;
+    let frame = 0;
+    let score = 0;
+
+    function makeDuneLayer(width, height, baseY, color, amp, freq, seed) {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      const cc = c.getContext('2d');
+      cc.fillStyle = color;
+      cc.beginPath();
+      cc.moveTo(0, height);
+      for (let x = 0; x <= width; x += 4) {
+        const n =
+          Math.sin((x + seed) * freq) * amp +
+          Math.sin((x + seed) * freq * 2.3) * (amp * 0.4) +
+          Math.cos((x + seed) * freq * 0.7) * (amp * 0.3);
+        cc.lineTo(x, baseY + n);
+      }
+      cc.lineTo(width, height);
+      cc.closePath();
+      cc.fill();
+      return c;
+    }
+    const duneFar  = makeDuneLayer(W * 2, H, H - GROUND_H - 30, '#D9B584', 18, 0.018, 100);
+    const duneNear = makeDuneLayer(W * 2, H, H - GROUND_H - 8,  '#B98E51', 26, 0.022, 311);
+    let scrollFar = 0, scrollNear = 0;
+
+    function drawSky() {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#BCD7E8');
+      g.addColorStop(1, '#F5D9B8');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,225,180,0.9)';
+      ctx.beginPath();
+      ctx.arc(W - 60, 70, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,225,180,0.35)';
+      ctx.beginPath();
+      ctx.arc(W - 60, 70, 36, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawDunes() {
+      const xf = -(scrollFar % W);
+      ctx.drawImage(duneFar, xf, 0);
+      ctx.drawImage(duneFar, xf + W, 0);
+      const xn = -(scrollNear % W);
+      ctx.drawImage(duneNear, xn, 0);
+      ctx.drawImage(duneNear, xn + W, 0);
+    }
+
+    const PROP_PITCH = 70;
+    function hash(n) {
+      const x = Math.sin(n * 12.9898) * 43758.5453;
+      return x - Math.floor(x);
+    }
+    function drawPalm(x, baseY) {
+      ctx.fillStyle = '#5a3a1a';
+      ctx.fillRect(x, baseY - 22, 3, 22);
+      ctx.strokeStyle = '#2f6b2a';
+      ctx.lineWidth = 2.5;
+      const lx = x + 1, ly = baseY - 22;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx - 6, ly - 2, lx - 12, ly + 2);
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx + 6, ly - 2, lx + 12, ly + 2);
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx - 4, ly - 7, lx - 9, ly - 11);
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx + 4, ly - 7, lx + 9, ly - 11);
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx, ly - 12);
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx - 2, ly - 4, lx - 3, ly - 9);
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx + 2, ly - 4, lx + 3, ly - 9);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.fillStyle = '#3a2a14';
+      ctx.fillRect(lx - 2, ly + 1, 2, 2);
+      ctx.fillRect(lx + 1, ly + 1, 2, 2);
+    }
+    function drawCamel(x, baseY) {
+      ctx.fillStyle = 'rgba(60, 38, 16, 0.92)';
+      ctx.fillRect(x, baseY - 8, 14, 5);
+      ctx.fillRect(x + 3, baseY - 11, 3, 3);
+      ctx.fillRect(x + 8, baseY - 11, 3, 3);
+      ctx.fillRect(x + 12, baseY - 11, 2, 3);
+      ctx.fillRect(x + 14, baseY - 13, 3, 3);
+      ctx.fillRect(x + 1, baseY - 3, 2, 3);
+      ctx.fillRect(x + 4, baseY - 3, 2, 3);
+      ctx.fillRect(x + 9, baseY - 3, 2, 3);
+      ctx.fillRect(x + 12, baseY - 3, 2, 3);
+    }
+    function drawProps() {
+      const startSlot = Math.floor(worldX / PROP_PITCH) - 1;
+      const endSlot = Math.floor((worldX + W) / PROP_PITCH) + 1;
+      for (let s = startSlot; s <= endSlot; s++) {
+        const r = hash(s * 17.31);
+        if (r >= 0.6) continue;
+        const offset = hash(s * 31.7) * (PROP_PITCH - 24) + 12;
+        const wx = s * PROP_PITCH + offset;
+        const sx = wx - worldX;
+        if (sx < -24 || sx > W + 24) continue;
+        const groundTop = H - GROUND_H;
+        const jitter = Math.floor(hash(s * 9.13) * 4);
+        const baseY = groundTop + 8 + jitter;
+        if (r < 0.35) drawPalm(sx, baseY);
+        else drawCamel(sx, baseY);
+      }
+    }
+
+    function drawGround() {
+      ctx.fillStyle = '#E2B97F';
+      ctx.fillRect(0, H - GROUND_H, W, GROUND_H);
+      ctx.fillStyle = '#C99B5C';
+      for (let x = -((frame * 2) % 8); x < W; x += 8) {
+        ctx.fillRect(x, H - GROUND_H + 4, 4, 2);
+        ctx.fillRect(x + 4, H - GROUND_H + 14, 4, 2);
+      }
+      ctx.fillStyle = '#A07A3F';
+      ctx.fillRect(0, H - 4, W, 4);
+    }
+
+    const CORRIDOR_HALF = 110;
+    const CEILING_BASE = 40;
+    const FLOOR_BASE = H - GROUND_H - 40;
+    function corridorCenter(wx) {
+      const mid = (CEILING_BASE + FLOOR_BASE) / 2;
+      const range = Math.max(0, (FLOOR_BASE - CEILING_BASE) / 2 - CORRIDOR_HALF - 8);
+      const drift =
+        Math.sin(wx * 0.005) * range * 0.45 +
+        Math.sin(wx * 0.013 + 1.3) * range * 0.25 +
+        Math.sin(wx * 0.022 + 2.7) * range * 0.1;
+      return mid + drift;
+    }
+    function ceilingAt(wx) {
+      const c = corridorCenter(wx);
+      const wobble =
+        Math.sin(wx * 0.022) * 8 + Math.sin(wx * 0.045 + 0.7) * 4 + Math.sin(wx * 0.09 + 2.1) * 2;
+      return c - CORRIDOR_HALF + wobble;
+    }
+    function cloudPresence(wx) {
+      const v = Math.sin(wx * 0.0028 + 1.7) + Math.sin(wx * 0.0011 + 0.4) * 0.6;
+      if (v < 0.05) return 0;
+      if (v > 0.55) return 1;
+      return (v - 0.05) / 0.5;
+    }
+    function effectiveCeilingAt(wx) {
+      const p = cloudPresence(wx);
+      const cloudY = ceilingAt(wx);
+      const skyCeiling = -8;
+      return cloudY * p + skyCeiling * (1 - p);
+    }
+    function floorAt(wx) {
+      const c = corridorCenter(wx);
+      const wobble =
+        Math.sin(wx * 0.02 + 1.1) * 9 + Math.sin(wx * 0.052 + 0.3) * 4 + Math.sin(wx * 0.11 + 1.7) * 2;
+      return c + CORRIDOR_HALF + wobble;
+    }
+
+    function drawCloudCeiling() {
+      let inCloud = false;
+      let segStartSx = 0;
+      const STEP = 4;
+      function flushSegment(endSx) {
+        const startSx = segStartSx;
+        if (endSx <= startSx) return;
+        ctx.save();
+        let alphaSum = 0, n = 0;
+        for (let sx = startSx; sx <= endSx; sx += STEP) {
+          alphaSum += cloudPresence(worldX + sx);
+          n++;
+        }
+        const alpha = n ? alphaSum / n : 1;
+        ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.moveTo(startSx, 0);
+        ctx.lineTo(endSx, 0);
+        for (let sx = endSx; sx >= startSx; sx -= STEP) {
+          ctx.lineTo(sx, ceilingAt(worldX + sx));
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(11,18,32,0.07)';
+        ctx.beginPath();
+        for (let sx = startSx; sx <= endSx; sx += STEP) {
+          const y = ceilingAt(worldX + sx);
+          if (sx === startSx) ctx.moveTo(sx, y);
+          else ctx.lineTo(sx, y);
+        }
+        for (let sx = endSx; sx >= startSx; sx -= STEP) {
+          ctx.lineTo(sx, ceilingAt(worldX + sx) - 6);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      for (let sx = 0; sx <= W; sx += STEP) {
+        const present = cloudPresence(worldX + sx) > 0.05;
+        if (present && !inCloud) {
+          inCloud = true;
+          segStartSx = sx;
+        } else if (!present && inCloud) {
+          inCloud = false;
+          flushSegment(sx);
+        }
+      }
+      if (inCloud) flushSegment(W);
+      ctx.fillStyle = 'rgba(255,225,180,0.35)';
+      ctx.fillRect(0, 0, W, 6);
+    }
+
+    function drawDuneFloor() {
+      const groundTop = H - GROUND_H;
+      ctx.fillStyle = '#D9B584';
+      ctx.beginPath();
+      ctx.moveTo(0, groundTop);
+      for (let sx = 0; sx <= W; sx += 4) ctx.lineTo(sx, floorAt(worldX + sx));
+      ctx.lineTo(W, groundTop);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let sx = 0; sx <= W; sx += 4) {
+        const y = floorAt(worldX + sx);
+        if (sx === 0) ctx.moveTo(sx, y);
+        else ctx.lineTo(sx, y);
+      }
+      ctx.stroke();
+      ctx.lineWidth = 1;
+      ctx.fillStyle = 'rgba(122, 81, 40, 0.18)';
+      ctx.beginPath();
+      for (let sx = 0; sx <= W; sx += 4) {
+        const y = floorAt(worldX + sx);
+        if (sx === 0) ctx.moveTo(sx, y + 2);
+        else ctx.lineTo(sx, y + 2);
+      }
+      for (let sx = W; sx >= 0; sx -= 4) ctx.lineTo(sx, floorAt(worldX + sx) + 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgba(122, 81, 40, 0.22)';
+      for (let sx = -((worldX * 0.5) % 16); sx < W; sx += 16) {
+        const wx = worldX + sx;
+        const y = floorAt(wx) + 14 + ((Math.floor(wx) * 7) % 10);
+        if (y < groundTop - 2) ctx.fillRect(sx, y, 2, 1);
+      }
+    }
+
+    function spawnBird() {
+      const y = 40 + Math.random() * (H - GROUND_H - 120);
+      birds.push({ x: W + 12, y, phase: Math.random(), speed: 0.6 + Math.random() * 0.5 });
+    }
+    function drawBirds() {
+      ctx.strokeStyle = 'rgba(11,18,32,0.55)';
+      ctx.lineWidth = 1.5;
+      for (const b of birds) {
+        const flap = Math.sin((frame + b.phase * 60) * 0.25);
+        const dy = flap * 2;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 5, b.y + 1 - dy);
+        ctx.quadraticCurveTo(b.x - 2, b.y - 2 - dy, b.x, b.y);
+        ctx.quadraticCurveTo(b.x + 2, b.y - 2 - dy, b.x + 5, b.y + 1 - dy);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1;
+    }
+
+    const THERMAL_HALF_W = 24;
+    function spawnThermal() {
+      thermals.push({
+        x: W + 30 + Math.random() * 80,
+        age: 0,
+        life: 280,
+        seed: Math.random(),
+      });
+    }
+    function drawThermals() {
+      for (const t of thermals) {
+        const fade = t.age < 30 ? t.age / 30 : t.age > t.life - 30 ? (t.life - t.age) / 30 : 1;
+        const alpha = 0.7 * fade;
+        const baseY = floorAt(worldX + t.x) + 4;
+        const topY = ceilingAt(worldX + t.x) - 4;
+        const colH = baseY - topY;
+        if (colH <= 0) continue;
+        ctx.save();
+        const bandH = 6;
+        for (let y = baseY; y > topY; y -= bandH) {
+          const t01 = (baseY - y) / colH;
+          const sway = Math.sin(y * 0.08 + frame * 0.06 + t.seed * 6) * 4;
+          const halfW = THERMAL_HALF_W * (1 - t01 * 0.55);
+          const r = Math.floor(255 - 70 * t01);
+          const g = Math.floor(190 - 130 * t01);
+          const b = Math.floor(120 - 90 * t01);
+          const bandAlpha = alpha * (0.18 + 0.45 * (1 - Math.abs(t01 - 0.4)));
+          const grad = ctx.createRadialGradient(t.x + sway, y, 1, t.x + sway, y, halfW * 1.2);
+          grad.addColorStop(0, `rgba(${r},${g},${b}, ${bandAlpha})`);
+          grad.addColorStop(0.7, `rgba(${r},${g},${b}, ${bandAlpha * 0.4})`);
+          grad.addColorStop(1, `rgba(${r},${g},${b}, 0)`);
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.ellipse(t.x + sway, y, halfW * 1.1, bandH * 1.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        for (let i = 0; i < 10; i++) {
+          const py = baseY - ((frame * 2.0 + i * 26 + t.seed * 200) % colH);
+          const sway = Math.sin((frame + i * 11) * 0.13 + t.seed * 8) * (THERMAL_HALF_W * 0.45);
+          const px = t.x + sway;
+          const a = alpha * (0.6 + 0.4 * Math.sin((frame + i * 7) * 0.2));
+          ctx.fillStyle = `rgba(255, 220, 150, ${a})`;
+          ctx.fillRect(px, py, 2, 2);
+        }
+        ctx.fillStyle = `rgba(240, 110, 50, ${alpha * 0.55})`;
+        ctx.fillRect(t.x - THERMAL_HALF_W - 4, baseY - 2, THERMAL_HALF_W * 2 + 8, 4);
+        ctx.fillStyle = `rgba(255, 200, 130, ${alpha * 0.35})`;
+        ctx.fillRect(t.x - THERMAL_HALF_W - 8, baseY - 4, THERMAL_HALF_W * 2 + 16, 2);
+        for (let i = 0; i < 1; i++) {
+          const orbitY = topY + colH * (0.25 + i * 0.35);
+          const orbitR = THERMAL_HALF_W * 0.85;
+          const ang = frame * 0.04 + i * Math.PI + t.seed * Math.PI * 2;
+          const vx = t.x + Math.cos(ang) * orbitR;
+          const vy = orbitY + Math.sin(ang) * 4;
+          const facingRight = Math.sin(ang) > 0;
+          const flap = Math.sin(frame * 0.18 + i * 1.7) * 2;
+          ctx.strokeStyle = `rgba(20, 14, 8, ${0.55 * fade})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          const span = facingRight ? 8 : -8;
+          ctx.moveTo(vx - span, vy);
+          ctx.quadraticCurveTo(vx - span * 0.5, vy - 3 - flap, vx, vy);
+          ctx.quadraticCurveTo(vx + span * 0.5, vy - 3 - flap, vx + span, vy);
+          ctx.stroke();
+          ctx.lineWidth = 1;
+        }
+      }
+    }
+
+    let pZoneCounter = 0;
+    let tmaZoneCounter = 0;
+    function spawnZone() {
+      const type = zones.length % 2 === 0 ? 'tma' : 'p';
+      const w = Math.floor(W * (0.5 + Math.random() * 1.5));
+      const depth =
+        type === 'tma' ? 140 + Math.floor(Math.random() * 50) : 36 + Math.floor(Math.random() * 26);
+      const wx0 = nextZoneAt;
+      const wx1 = wx0 + w;
+      const label =
+        type === 'tma'
+          ? 'TMA-' + String.fromCharCode(65 + (tmaZoneCounter++ % 26))
+          : 'P' + String(51 + (pZoneCounter++ % 49)).padStart(2, '0');
+      zones.push({ type, wx0, wx1, depth, label, seed: Math.random() });
+      nextZoneAt = wx1 + 200 + Math.floor(Math.random() * 160);
+    }
+    function drawZones() {
+      const TMA_FILL = 'rgba(60, 110, 200, 0.18)';
+      const TMA_HATCH = 'rgba(60, 110, 200, 0.55)';
+      const TMA_BORDER = '#3568C8';
+      const P_FILL = 'rgba(193, 58, 20, 0.18)';
+      const P_HATCH = 'rgba(193, 58, 20, 0.55)';
+      const P_BORDER = '#C13A14';
+      for (const z of zones) {
+        const sx0 = z.wx0 - worldX;
+        const sx1 = z.wx1 - worldX;
+        if (sx1 < -8 || sx0 > W + 8) continue;
+        const xL = Math.max(0, sx0);
+        const xR = Math.min(W, sx1);
+        const segW = xR - xL;
+        if (segW <= 0) continue;
+        const fill = z.type === 'tma' ? TMA_FILL : P_FILL;
+        const hatch = z.type === 'tma' ? TMA_HATCH : P_HATCH;
+        const border = z.type === 'tma' ? TMA_BORDER : P_BORDER;
+        const TMA_AGL = z.depth;
+        let pTopY = 0;
+        if (z.type === 'p') {
+          let minFloor = Infinity;
+          for (let wx = z.wx0; wx <= z.wx1; wx += 6) {
+            const f = floorAt(wx);
+            if (f < minFloor) minFloor = f;
+          }
+          if (!isFinite(minFloor)) minFloor = floorAt(z.wx0);
+          pTopY = minFloor - z.depth;
+        }
+        function topAt(_sx) {
+          if (z.type === 'tma') return 0;
+          return pTopY;
+        }
+        function botAt(sx) {
+          const wx = worldX + sx;
+          if (z.type === 'tma') return floorAt(wx) - TMA_AGL;
+          return floorAt(wx);
+        }
+        ctx.save();
+        ctx.beginPath();
+        const STEP = 4;
+        ctx.moveTo(xL, topAt(xL));
+        for (let sx = xL; sx <= xR; sx += STEP) ctx.lineTo(sx, topAt(sx));
+        for (let sx = xR; sx >= xL; sx -= STEP) ctx.lineTo(sx, botAt(sx));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.clip();
+        ctx.strokeStyle = hatch;
+        ctx.lineWidth = 1.5;
+        let yMin = Infinity, yMax = -Infinity;
+        for (let sx = xL; sx <= xR; sx += STEP) {
+          const t = topAt(sx);
+          const b = botAt(sx);
+          if (t < yMin) yMin = t;
+          if (b > yMax) yMax = b;
+        }
+        const span = yMax - yMin + segW + 40;
+        for (let i = -span; i < span; i += 8) {
+          ctx.beginPath();
+          ctx.moveTo(xL + i, yMin - 20);
+          ctx.lineTo(xL + i + (yMax - yMin) + 40, yMax + 20);
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2;
+        if (sx0 >= 0) {
+          ctx.beginPath();
+          ctx.moveTo(sx0, topAt(sx0));
+          ctx.lineTo(sx0, botAt(sx0));
+          ctx.stroke();
+        }
+        if (sx1 <= W) {
+          ctx.beginPath();
+          ctx.moveTo(sx1, topAt(sx1));
+          ctx.lineTo(sx1, botAt(sx1));
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        if (z.type === 'tma') {
+          for (let sx = xL; sx <= xR; sx += STEP) {
+            const y = botAt(sx);
+            if (sx === xL) ctx.moveTo(sx, y);
+            else ctx.lineTo(sx, y);
+          }
+        } else {
+          ctx.moveTo(xL, pTopY);
+          ctx.lineTo(xR, pTopY);
+        }
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        const cx = (xL + xR) / 2;
+        const cyTop = topAt(cx), cyBot = botAt(cx);
+        const cy = Math.min(H - 20, Math.max(14, (cyTop + cyBot) / 2 + 2));
+        ctx.font = 'bold 11px "Akkurat", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        ctx.fillText(z.label, cx + 1, cy + 1);
+        ctx.fillStyle = border;
+        ctx.fillText(z.label, cx, cy);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+    }
+    function zoneAt(heliWX, heliY) {
+      for (const z of zones) {
+        if (heliWX < z.wx0 || heliWX > z.wx1) continue;
+        let yTop, yBot;
+        if (z.type === 'tma') {
+          yTop = 0;
+          yBot = floorAt(heliWX) - z.depth;
+        } else {
+          if (z.pTopY == null) {
+            let minFloor = Infinity;
+            for (let wx = z.wx0; wx <= z.wx1; wx += 6) {
+              const f = floorAt(wx);
+              if (f < minFloor) minFloor = f;
+            }
+            z.pTopY = isFinite(minFloor) ? minFloor - z.depth : floorAt(z.wx0) - z.depth;
+          }
+          yTop = z.pTopY;
+          yBot = floorAt(heliWX);
+        }
+        const hy0 = heliY + 1, hy1 = heliY + 15;
+        if (hy1 < yTop || hy0 > yBot) continue;
+        return z;
+      }
+      return null;
+    }
+
+    function drawHeli() {
+      const tilt = Math.max(-0.3, Math.min(0.6, heli.vy * 0.06));
+      ctx.save();
+      ctx.translate(heli.x + 14, heli.y + 8);
+      ctx.rotate(tilt);
+      drawHeliSprite(heli.rotorPhase);
+      ctx.drawImage(heliCanvas, -14, -8);
+      ctx.restore();
+      if (heli.y > H - GROUND_H - 60 && state === STATE.PLAYING) {
+        ctx.fillStyle = 'rgba(226,185,127,0.5)';
+        for (let i = 0; i < 4; i++) {
+          const dx = heli.x + 4 + i * 6 + ((frame + i * 7) % 8);
+          const dy = H - GROUND_H - 2 - ((frame + i * 11) % 4);
+          ctx.fillRect(dx, dy, 2, 1);
+        }
+      }
+    }
+
+    function drawScoreInGame() {
+      if (state !== STATE.PLAYING && state !== STATE.PAUSED) return;
+      ctx.font = 'bold 28px "Akkurat", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(11,18,32,0.18)';
+      ctx.fillText(String(score), W / 2 + 1, 60);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(String(score), W / 2, 59);
+      ctx.textAlign = 'left';
+    }
+
+    function update() {
+      if (state !== STATE.PLAYING) return;
+      frame++;
+      heli.rotorPhase = (heli.rotorPhase + 0.45) % 1;
+      heli.vy += GRAVITY;
+      if (heli.vy > MAX_FALL) heli.vy = MAX_FALL;
+      heli.y += heli.vy;
+      worldX += PIPE_SPEED;
+      scrollFar += PIPE_SPEED * 0.35;
+      scrollNear += PIPE_SPEED * 0.7;
+      if (frame % 360 === 0 && Math.random() < 0.55) spawnBird();
+      if (frame % 480 === 200) spawnThermal();
+      if (worldX + W + 50 >= nextZoneAt) spawnZone();
+      for (const b of birds) b.x -= PIPE_SPEED * b.speed;
+      birds = birds.filter((b) => b.x > -10);
+      for (const b of birds) {
+        const dx = heli.x + 14 - b.x;
+        const dy = heli.y + 8 - b.y;
+        if (dx * dx + dy * dy < 12 * 12) {
+          toasts.push({ text: 'BIRD STRIKE!', x: heli.x + 14, y: heli.y - 6, age: 0, life: 80, color: '#C13A14' });
+          die('bird');
+          return;
+        }
+      }
+      if (state === STATE.PLAYING) {
+        for (const t of thermals) {
+          const baseY = floorAt(worldX + t.x) + 4;
+          const topY = ceilingAt(worldX + t.x) - 4;
+          const colH = baseY - topY;
+          if (colH <= 0) continue;
+          for (let i = 0; i < 1; i++) {
+            const orbitY = topY + colH * (0.25 + i * 0.35);
+            const orbitR = THERMAL_HALF_W * 0.85;
+            const ang = frame * 0.04 + i * Math.PI + t.seed * Math.PI * 2;
+            const vx = t.x + Math.cos(ang) * orbitR;
+            const vy = orbitY + Math.sin(ang) * 4;
+            const dx = heli.x + 14 - vx;
+            const dy = heli.y + 8 - vy;
+            if (dx * dx + dy * dy < 11 * 11) {
+              toasts.push({ text: 'BIRD STRIKE!', x: heli.x + 14, y: heli.y - 6, age: 0, life: 80, color: '#C13A14' });
+              die('bird');
+              return;
+            }
+          }
+        }
+      }
+      for (const t of thermals) {
+        t.age++;
+        t.x -= PIPE_SPEED;
+        if (Math.abs(heli.x + 14 - t.x) < THERMAL_HALF_W) {
+          const baseY = floorAt(worldX + t.x) + 4;
+          const topY = ceilingAt(worldX + t.x) - 4;
+          if (heli.y + 8 < baseY && heli.y + 8 > topY) {
+            if (heli.vy > -2.4) heli.vy -= 0.12;
+          }
+        }
+      }
+      thermals = thermals.filter((t) => t.age < t.life && t.x > -20);
+      zones = zones.filter((z) => z.wx1 - worldX > -40);
+      while (worldX - lastScoreX >= SCORE_STRIDE) {
+        lastScoreX += SCORE_STRIDE;
+        score++;
+        setHudScore(score);
+      }
+      const heliWX = worldX + heli.x + 14;
+      const ceilY = effectiveCeilingAt(heliWX);
+      const floorY = floorAt(heliWX);
+      if (heli.y + 4 < ceilY) { die('imc'); return; }
+      if (heli.y + 12 > floorY) { die('crash'); return; }
+      const inZone = zoneAt(heliWX, heli.y);
+      if (inZone) {
+        if (inZone.type === 'tma' && !inZone.penalized) {
+          const penalty = 5;
+          score = Math.max(0, score - penalty);
+          setHudScore(score);
+          toasts.push({ text: 'PILOT DEVIATION −' + penalty, x: heli.x + 14, y: heli.y - 6, age: 0, life: 70, color: '#C13A14' });
+          inZone.penalized = true;
+        } else if (inZone.type === 'p' && !interceptor && !intercepted) {
+          interceptor = { x: -32, y: heli.y - 4, vx: 1.2, vy: 0, phase: 'approach', t: 0 };
+          toasts.push({ text: 'F-16 ON YOUR SIX', x: heli.x + 14, y: heli.y - 6, age: 0, life: 90, color: '#C13A14' });
+        }
+      }
+      for (const t of toasts) { t.age++; t.y -= 0.5; }
+      toasts = toasts.filter((t) => t.age < t.life);
+      if (interceptor) {
+        interceptor.t++;
+        if (interceptor.phase === 'approach') {
+          interceptor.vx = Math.min(2.6, 1.0 + interceptor.t * 0.012);
+          interceptor.x += interceptor.vx;
+          interceptor.y += (heli.y - 4 - interceptor.y) * 0.06;
+          if (interceptor.x >= heli.x - 30) {
+            interceptor.x = heli.x - 30;
+            interceptor.vx = 0;
+            interceptor.phase = 'callout';
+            interceptor.t = 0;
+            toasts.push({ text: 'INTERCEPTED!', x: heli.x + 14, y: heli.y - 18, age: 0, life: 90, color: '#C13A14' });
+          }
+        } else if (interceptor.phase === 'callout') {
+          interceptor.x += interceptor.vx;
+          interceptor.y += (heli.y - 4 - interceptor.y) * 0.04;
+          if (interceptor.t > 60) {
+            interceptor.phase = 'fade';
+            interceptor.t = 0;
+            interceptor.vx = 1.6;
+            interceptor.vy = -1.4;
+            intercepted = true;
+            triggerWastedFade('INTERCEPTED');
+            setTimeout(() => { if (state === STATE.PLAYING) die('intercepted'); }, 1700);
+          }
+        } else if (interceptor.phase === 'fade') {
+          interceptor.x += interceptor.vx;
+          interceptor.y += interceptor.vy;
+          if (interceptor.t > 60) interceptor = null;
+        }
+      }
+      if (heli.y + 16 >= H - GROUND_H) {
+        heli.y = H - GROUND_H - 16;
+        die('ground');
+        return;
+      }
+      if (heli.y < -2) { heli.y = -2; heli.vy = 0; }
+    }
+
+    function drawInterceptor() {
+      if (!interceptor) return;
+      const fade = interceptor.phase === 'fade' ? Math.max(0, 1 - interceptor.t / 60) : 1;
+      ctx.save();
+      ctx.globalAlpha = fade;
+      const x = interceptor.x, y = interceptor.y;
+      ctx.fillStyle = '#5b6470';
+      ctx.fillRect(x - 8, y, 22, 4);
+      ctx.beginPath();
+      ctx.moveTo(x + 18, y + 2);
+      ctx.lineTo(x + 14, y);
+      ctx.lineTo(x + 14, y + 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + 6, y + 2);
+      ctx.lineTo(x - 4, y + 8);
+      ctx.lineTo(x - 8, y + 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(x - 9, y - 4, 3, 5);
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(x + 4, y + 1, 4, 2);
+      ctx.fillStyle = `rgba(255, 160, 60, ${0.7 * fade})`;
+      ctx.fillRect(x - 12, y + 1, 4, 2);
+      ctx.restore();
+    }
+
+    function drawToasts() {
+      ctx.save();
+      ctx.font = 'bold 11px "Akkurat", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      for (const t of toasts) {
+        const fade = t.age < 10 ? t.age / 10 : t.age > t.life - 20 ? (t.life - t.age) / 20 : 1;
+        ctx.globalAlpha = Math.max(0, fade);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.fillText(t.text, t.x + 1, t.y + 1);
+        ctx.fillStyle = t.color || '#C13A14';
+        ctx.fillText(t.text, t.x, t.y);
+      }
+      ctx.restore();
+      ctx.textAlign = 'left';
+    }
+
+    function render() {
+      drawSky();
+      drawDunes();
+      drawDuneFloor();
+      drawZones();
+      drawCloudCeiling();
+      drawThermals();
+      drawBirds();
+      drawGround();
+      drawProps();
+      drawHeli();
+      drawInterceptor();
+      drawToasts();
+      drawScoreInGame();
+    }
+
+    let rafId = 0;
+    function loop() {
+      update();
+      render();
+      rafId = requestAnimationFrame(loop);
+    }
+    rafId = requestAnimationFrame(loop);
+
+    function flap() {
+      if (state === STATE.READY) { startGame(); return; }
+      if (state === STATE.PAUSED) { state = STATE.PLAYING; hideOverlay(); return; }
+      if (state === STATE.DEAD) return;
+      heli.vy = LIFT;
+    }
+    function startGame() {
+      canvasWrapEl.classList.remove('is-wasted');
+      canvasWrapEl.classList.remove('card-shown');
+      score = 0;
+      setHudScore(0);
+      worldX = 0;
+      lastScoreX = 0;
+      birds = [];
+      thermals = [];
+      zones = [];
+      toasts = [];
+      interceptor = null;
+      intercepted = false;
+      nextZoneAt = 600;
+      pZoneCounter = 0;
+      tmaZoneCounter = 0;
+      heli = { x: HELI_X, y: H / 2 - 30, vy: LIFT * 0.5, rotorPhase: 0 };
+      frame = 0;
+      state = STATE.PLAYING;
+      hideOverlay();
+    }
+    function triggerWastedFade(text, sizeClass) {
+      if (wastedWordEl) {
+        wastedWordEl.textContent = text;
+        wastedWordEl.classList.remove('size-large', 'size-medium', 'size-small');
+        const cls =
+          sizeClass || (text.length > 14 ? 'size-small' : text.length > 9 ? 'size-medium' : 'size-large');
+        wastedWordEl.classList.add(cls);
+        wastedWordEl.style.animation = 'none';
+        // force reflow so the keyframe restarts
+        void wastedWordEl.offsetHeight;
+        wastedWordEl.style.animation = '';
+      }
+      canvasWrapEl.classList.add('is-wasted');
+    }
+    const DEATH_REASONS = {
+      intercepted: { fade: 'INTERCEPTED' },
+      imc: { fade: 'INADVERTENT IMC' },
+      ground: { fade: 'UNAUTHORIZED LANDING' },
+      crash: { fade: 'UNAUTHORIZED LANDING' },
+      bird: { fade: 'BIRD STRIKE' },
+    };
+    function die(reason) {
+      if (state === STATE.DEAD) return;
+      state = STATE.DEAD;
+      maybeSaveBest(score);
+      const meta = DEATH_REASONS[reason];
+      if (meta && reason !== 'intercepted') {
+        triggerWastedFade(meta.fade);
+        setTimeout(() => {
+          canvasWrapEl.classList.add('card-shown');
+          showOverlay('dead');
+        }, 1700);
+      } else {
+        canvasWrapEl.classList.add('card-shown');
+        showOverlay('dead');
+      }
+    }
+    function pauseGame() {
+      if (state === STATE.PLAYING) {
+        state = STATE.PAUSED;
+        showOverlay('paused');
+      }
+    }
+
+    function showOverlay(kind) {
+      if (kind === 'start') {
+        overlayCardEl.innerHTML =
+          '<div class="heading">Flappy Heli</div>' +
+          '<div class="sub">Tap or press space to lift. Thread the calm air between the dunes and the clouds.</div>' +
+          '<button class="btn" data-fh-start>Start flying</button>' +
+          '<div class="keys"><kbd>Space</kbd> / <kbd>↑</kbd> / tap to lift · <kbd>P</kbd> to pause</div>';
+      } else if (kind === 'paused') {
+        overlayCardEl.innerHTML =
+          '<div class="heading">Paused</div>' +
+          '<div class="sub">Take a breath. Your run is held.</div>' +
+          '<button class="btn" data-fh-start>Resume</button>' +
+          '<div class="keys"><kbd>P</kbd> or tap to resume</div>';
+      } else if (kind === 'dead') {
+        overlayCardEl.innerHTML =
+          '<div class="label">This run</div>' +
+          '<div class="big-score">' + score + '</div>' +
+          '<div class="sub">Best: ' + Math.max(hudBest, score) + '</div>' +
+          '<button class="btn" data-fh-start>Fly again</button>' +
+          '<div class="keys"><kbd>Space</kbd> / tap to retry</div>';
+      }
+      overlayEl.style.display = 'flex';
+      const sb = overlayCardEl.querySelector('[data-fh-start]');
+      if (sb) {
+        sb.addEventListener('click', () => {
+          if (state === STATE.PAUSED) {
+            state = STATE.PLAYING;
+            hideOverlay();
+          } else startGame();
+        });
+      }
+    }
+    function hideOverlay() { overlayEl.style.display = 'none'; }
+
+    function onKeyDown(e) {
+      if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+        e.preventDefault();
+        flap();
+      } else if (e.key === 'p' || e.key === 'P') {
+        if (state === STATE.PLAYING) pauseGame();
+        else if (state === STATE.PAUSED) { state = STATE.PLAYING; hideOverlay(); }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+
+    function onTap(e) {
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      flap();
+    }
+    canvasEl.addEventListener('touchstart', onTap, { passive: false });
+    canvasEl.addEventListener('mousedown', onTap);
+
+    panelEl.addEventListener('dblclick', (e) => e.preventDefault());
+    document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && state === STATE.PLAYING) pauseGame();
+    });
+
+    showOverlay('start');
+  })();
+  </script>
+</body>
+</html>
