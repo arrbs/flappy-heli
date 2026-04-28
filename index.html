@@ -1081,9 +1081,26 @@
       drawScoreInGame();
     }
 
+    // Fixed-timestep loop: physics at exactly 60Hz, render at display rate.
+    // Without this, ProMotion/120Hz Safari runs the game ~2x speed and an
+    // iOS low-power-throttled tab runs it slow — both wreck thermal/zone cadence.
+    const FIXED_DT = 1000 / 60;
     let rafId = 0;
-    function loop() {
-      update();
+    let lastT = performance.now();
+    let acc = 0;
+    function loop(now) {
+      const dt = now - lastT;
+      lastT = now;
+      acc += dt;
+      // Resume-from-background safeguard: don't try to "catch up" minutes of
+      // missed ticks at once.
+      if (acc > 250) acc = FIXED_DT;
+      let steps = 0;
+      while (acc >= FIXED_DT && steps < 5) {
+        update();
+        acc -= FIXED_DT;
+        steps++;
+      }
       render();
       rafId = requestAnimationFrame(loop);
     }
