@@ -264,6 +264,56 @@
       35%  { transform: scale(1.06); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
+
+    .flappy-heli-root .guard-btn {
+      position: absolute;
+      display: none;
+      appearance: none;
+      border: 2px solid #ffffff;
+      background: #c13a14;
+      color: #ffffff;
+      font-family: 'Akkurat', system-ui, -apple-system, sans-serif;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 0 2px rgba(193, 58, 20, 0.35), 0 6px 18px rgba(11, 18, 32, 0.5);
+      text-align: center;
+      line-height: 1.05;
+      pointer-events: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      transform: translate(-50%, -50%);
+      animation: guardPulse 520ms ease-in-out infinite alternate;
+      min-width: 96px;
+    }
+    .flappy-heli-root .guard-btn:active { transform: translate(-50%, -50%) scale(0.96); }
+    .flappy-heli-root .guard-btn .guard-btn-tune {
+      display: block;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      opacity: 0.9;
+    }
+    .flappy-heli-root .guard-btn .guard-btn-freq {
+      display: block;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin-top: 2px;
+    }
+    .flappy-heli-root .guard-btn .guard-btn-sub {
+      display: block;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    @keyframes guardPulse {
+      from { box-shadow: 0 0 0 2px rgba(193, 58, 20, 0.35), 0 6px 18px rgba(11, 18, 32, 0.5); }
+      to   { box-shadow: 0 0 0 6px rgba(255, 200, 80, 0.55), 0 6px 22px rgba(193, 58, 20, 0.7); }
+    }
   </style>
 </head>
 <body>
@@ -281,6 +331,11 @@
         <div class="wasted-banner">
           <div id="wastedWord" class="word size-large">INTERCEPTED</div>
         </div>
+        <button id="guardBtn" class="guard-btn" type="button" aria-label="Switch to guard frequency 121.5 to apologize">
+          <span class="guard-btn-tune">TUNE</span>
+          <span class="guard-btn-freq">121.5</span>
+          <span class="guard-btn-sub">APOLOGIZE</span>
+        </button>
         <div id="overlay" class="overlay">
           <div id="overlayCard" class="overlay-card">
             <div class="heading">Flappy Heli</div>
@@ -302,6 +357,7 @@
     const overlayEl = document.getElementById('overlay');
     const overlayCardEl = document.getElementById('overlayCard');
     const wastedWordEl = document.getElementById('wastedWord');
+    const guardBtnEl = document.getElementById('guardBtn');
     const hudScoreEl = document.getElementById('hudScore');
     const hudBestEl = document.getElementById('hudBest');
 
@@ -975,7 +1031,7 @@
           setHudScore(score);
           toasts.push({ text: 'PILOT DEVIATION −' + penalty, x: heli.x + 14, y: heli.y - 6, age: 0, life: 70, color: '#C13A14' });
           inZone.penalized = true;
-        } else if (inZone.type === 'p' && !interceptor && !intercepted) {
+        } else if (inZone.type === 'p' && !interceptor && !intercepted && !inZone.apologized) {
           interceptor = { x: -32, y: heli.y - 4, vx: 1.2, vy: 0, phase: 'approach', t: 0 };
           toasts.push({ text: 'F-16 ON YOUR SIX', x: heli.x + 14, y: heli.y - 6, age: 0, life: 90, color: '#C13A14' });
         }
@@ -994,11 +1050,13 @@
             interceptor.phase = 'callout';
             interceptor.t = 0;
             toasts.push({ text: 'INTERCEPTED!', x: heli.x + 14, y: heli.y - 18, age: 0, life: 90, color: '#C13A14' });
+            showGuardButton();
           }
         } else if (interceptor.phase === 'callout') {
           interceptor.x += interceptor.vx;
           interceptor.y += (heli.y - 4 - interceptor.y) * 0.04;
           if (interceptor.t > 60) {
+            hideGuardButton();
             interceptor.phase = 'fade';
             interceptor.t = 0;
             interceptor.vx = 1.6;
@@ -1115,6 +1173,7 @@
     function startGame() {
       canvasWrapEl.classList.remove('is-wasted');
       canvasWrapEl.classList.remove('card-shown');
+      hideGuardButton();
       score = 0;
       setHudScore(0);
       worldX = 0;
@@ -1133,6 +1192,42 @@
       state = STATE.PLAYING;
       hideOverlay();
     }
+    function showGuardButton() {
+      const left = 10 + Math.random() * 70;
+      const top = 16 + Math.random() * 60;
+      guardBtnEl.style.left = left + '%';
+      guardBtnEl.style.top = top + '%';
+      guardBtnEl.style.display = 'block';
+    }
+    function hideGuardButton() {
+      guardBtnEl.style.display = 'none';
+    }
+    function onGuardApologize() {
+      if (state !== STATE.PLAYING) return;
+      if (!interceptor || interceptor.phase !== 'callout') return;
+      hideGuardButton();
+      const heliWX = worldX + heli.x + 14;
+      for (const z of zones) {
+        if (z.type === 'p' && heliWX >= z.wx0 && heliWX <= z.wx1) z.apologized = true;
+      }
+      toasts.push({ text: '121.5: SORRY!', x: heli.x + 14, y: heli.y - 6, age: 0, life: 90, color: '#2f6b2a' });
+      toasts.push({ text: 'CLEARED ON COURSE', x: heli.x + 14, y: heli.y - 20, age: 0, life: 90, color: '#2f6b2a' });
+      interceptor.phase = 'fade';
+      interceptor.t = 0;
+      interceptor.vx = 1.8;
+      interceptor.vy = -1.6;
+    }
+    guardBtnEl.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onGuardApologize();
+    });
+    guardBtnEl.addEventListener('touchstart', (e) => {
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      onGuardApologize();
+    }, { passive: false });
+
     function triggerWastedFade(text, sizeClass) {
       if (wastedWordEl) {
         wastedWordEl.textContent = text;
@@ -1157,6 +1252,7 @@
     function die(reason) {
       if (state === STATE.DEAD) return;
       state = STATE.DEAD;
+      hideGuardButton();
       maybeSaveBest(score);
       const meta = DEATH_REASONS[reason];
       if (meta && reason !== 'intercepted') {
